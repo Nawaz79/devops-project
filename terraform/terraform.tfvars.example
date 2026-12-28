@@ -1,0 +1,11 @@
+aws_region    = "ap-south-1"
+project_name  = "devops-flask"
+environment   = "dev"
+instance_type = "t3.micro"
+
+# Optional: set to your public IP followed by /32 to allow SSH.
+# Prefer SSM Session Manager and leave this empty.
+ssh_cidr = ""
+
+# Optional: contents of your SSH public key. Leave empty for SSM-only access.
+public_key = ""

@@ -1,0 +1,94 @@
+# Flask DevSecOps Deployment on AWS
+
+A hands-on DevOps/DevSecOps portfolio project that packages a Flask REST API with PostgreSQL and deploys it to AWS using Terraform, Docker, GitHub Actions, Amazon ECR, IAM OIDC and Systems Manager.
+
+> **Project status:** Infrastructure and pipeline templates are prepared. AWS resources are not created automatically by this repository. Complete the deployment guide and verify each workflow before describing the project as deployed.
+
+## Technology stack
+
+- Python / Flask / PostgreSQL
+- Docker / Docker Compose
+- AWS VPC, EC2, IAM, ECR, Systems Manager, SSM Parameter Store
+- Terraform
+- GitHub Actions with OIDC
+- Gitleaks, pip-audit, Trivy, Ruff and pytest
+
+## Architecture
+
+See [docs/architecture.md](docs/architecture.md).
+
+## Repository structure
+
+```text
+app/                    Flask API and database initialization SQL
+tests/                  Unit tests
+terraform/              AWS infrastructure as code
+scripts/                Local setup and EC2 deployment scripts
+.github/workflows/      CI, security scanning and deployment workflows
+docs/                   Architecture, deployment and troubleshooting
+Dockerfile              Non-root Flask container image
+compose.yaml            Local development stack
+compose.prod.yaml       Production Compose reference
+```
+
+## Run locally
+
+```bash
+cp .env.example .env
+# Edit .env and set a strong password.
+docker compose up -d --build
+```
+
+Test:
+
+```bash
+curl http://localhost:5002/health
+curl http://localhost:5002/db-health
+```
+
+Create a user:
+
+```bash
+curl -X POST http://localhost:5002/users   -H 'Content-Type: application/json'   -d '{"name":"Nawaz","email":"nawaz@example.com"}'
+```
+
+Stop containers without deleting database data:
+
+```bash
+docker compose down
+```
+
+## CI and security
+
+- CI runs Ruff, pytest and a Docker build.
+- Security workflow scans secrets, Python dependencies and the container image.
+- Deployment workflow is intentionally disabled until `AWS_DEPLOY_ENABLED=true` is configured and the OIDC/IAM setup is complete.
+
+## AWS deployment
+
+Follow [docs/deployment.md](docs/deployment.md) in order. Check AWS Free Tier/credits and create a billing budget alert before provisioning resources.
+
+## Security notes
+
+- Never commit `.env`, AWS credentials, private keys or Terraform state.
+- PostgreSQL is not published to the internet.
+- EC2 uses Systems Manager; SSH is disabled by default.
+- GitHub uses OIDC rather than long-lived AWS access keys.
+- Production database values are retrieved from SSM Parameter Store SecureString.
+- This is a learning/portfolio architecture with one EC2 instance and one-host PostgreSQL. It is not a highly available production design.
+
+## Roadmap
+
+- [x] Containerized Flask application
+- [x] PostgreSQL persistence
+- [x] Local Docker Compose environment
+- [x] Terraform infrastructure template
+- [x] CI, security and deployment workflow templates
+- [ ] AWS resources provisioned and validated
+- [ ] OIDC deployment verified
+- [ ] Public health endpoint verified
+- [ ] CloudWatch dashboards/alarms configured
+
+## License
+
+MIT. See [LICENSE](LICENSE).
