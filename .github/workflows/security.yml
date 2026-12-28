@@ -2,8 +2,7 @@ name: Security Scanning
 
 on:
   pull_request:
-  push:
-    branches: [main]
+  workflow_call:
   schedule:
     - cron: "0 5 * * 1"
 
@@ -40,7 +39,7 @@ jobs:
       - name: Build image
         run: docker build -t devops-flask-app:${{ github.sha }} .
       - name: Scan image with Trivy
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: devops-flask-app:${{ github.sha }}
           format: table

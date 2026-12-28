@@ -15,7 +15,17 @@ A hands-on DevOps/DevSecOps portfolio project that packages a Flask REST API wit
 
 ## Architecture
 
-See [docs/architecture.md](docs/architecture.md).
+![Architecture](docs/screenshots/architecture.png)
+
+This is the designed deployment; it has not been provisioned on AWS yet. See [docs/architecture.md](docs/architecture.md).
+
+## Screenshots
+
+Output captured from a local run (Gunicorn and PostgreSQL), rendered as images.
+
+![API responses](docs/screenshots/local-api.png)
+
+![Lint, tests and dependency audit](docs/screenshots/local-tests.png)
 
 ## Repository structure
 
@@ -61,6 +71,7 @@ docker compose down
 ## CI and security
 
 - CI runs Ruff, pytest and a Docker build.
+- On pushes to `main`, deployment waits for CI and security checks to pass.
 - Security workflow scans secrets, Python dependencies and the container image.
 - Deployment workflow is intentionally disabled until `AWS_DEPLOY_ENABLED=true` is configured and the OIDC/IAM setup is complete.
 

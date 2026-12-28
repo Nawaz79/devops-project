@@ -6,7 +6,6 @@ on:
     branches: [main]
 
 permissions:
-  id-token: write
   contents: read
 
 concurrency:
@@ -14,7 +13,21 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  security:
+    uses: ./.github/workflows/security.yml
+    permissions:
+      contents: read
+      security-events: write
+      pull-requests: read
+
   deploy:
+    needs: [ci, security]
+    permissions:
+      id-token: write
+      contents: read
     # Enable this workflow only after configuring the GitHub variables and AWS OIDC role.
     if: ${{ vars.AWS_DEPLOY_ENABLED == 'true' }}
     runs-on: ubuntu-latest
