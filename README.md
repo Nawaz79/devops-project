@@ -1,62 +1,104 @@
 # Flask DevSecOps Deployment on AWS
 
-A hands-on DevOps/DevSecOps portfolio project that packages a Flask REST API with PostgreSQL and deploys it to AWS using Terraform, Docker, GitHub Actions, Amazon ECR, IAM OIDC and Systems Manager.
+A Flask REST API with PostgreSQL, built, scanned and deployed to AWS automatically. The application is deliberately small so the focus stays on infrastructure, CI/CD, security, deployment and monitoring.
 
-> **Project status:** Deployed and verified on AWS (Mumbai, ap-south-1) in December 2026 through GitHub Actions. This is a lab deployment and may be shut down to save cost. A CloudWatch dashboard and CPU alarm with email notification are defined in Terraform.
+> **Project status:** Deployed and verified on AWS (Mumbai, ap-south-1) in December 2026 through GitHub Actions. It is a lab deployment and may be shut down to save cost.
 
-## Technology stack
+## Highlights
 
-- Python / Flask / PostgreSQL
-- Docker / Docker Compose
-- AWS VPC, EC2, IAM, ECR, Systems Manager, SSM Parameter Store
-- Terraform
-- GitHub Actions with OIDC
-- Gitleaks, pip-audit, Trivy, Ruff and pytest
+- Infrastructure as code with **Terraform**
+- Dockerized Flask app served by **Gunicorn** as a non-root user
+- **GitHub Actions** pipeline: deployment runs only after tests and security scans pass
+- Keyless AWS login using **GitHub OIDC**
+- Deployment through **AWS Systems Manager**, with SSH closed by default
+- Images stored in **Amazon ECR** with immutable tags
+- **CloudWatch** dashboard and CPU alarm with email notification
 
 ## Architecture
 
 ![Architecture](docs/screenshots/architecture.png)
 
-See [docs/architecture.md](docs/architecture.md).
+More detail in [docs/architecture.md](docs/architecture.md).
+
+## How a change reaches production
+
+1. A push to `main` starts the **Deploy to AWS** workflow.
+2. CI runs Ruff, pytest and a Docker build.
+3. Security jobs run Gitleaks (secrets), pip-audit (dependencies) and Trivy (container image).
+4. If all pass, GitHub gets temporary AWS credentials through OIDC.
+5. The image is built, tagged with the commit ID and pushed to ECR.
+6. Systems Manager runs `scripts/deploy-on-ec2.sh` on the server.
+7. The script reads database settings from Parameter Store, starts the containers and checks `/health`.
+
+## AWS resources
+
+| Resource | Purpose |
+|---|---|
+| VPC `10.20.0.0/16`, public subnet, Internet Gateway | Networking |
+| Security group | Allows HTTP on port 80; SSH is optional and off by default |
+| EC2 `t3.micro` (Amazon Linux 2023) | Runs the app and database containers |
+| ECR repository | Stores Docker images |
+| IAM role for EC2 | Pull images, read parameters, use Systems Manager |
+| SNS topic, CloudWatch alarm and dashboard | Monitoring and alerts |
+
+The GitHub OIDC role and the Parameter Store values are created separately, not by Terraform.
+
+## API
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/` | Service information |
+| GET | `/health` | Application health |
+| GET | `/db-health` | Database connectivity |
+| GET, POST | `/users` | List or create users |
+| PUT, DELETE | `/users/<id>` | Update or delete a user |
+
+## Security
+
+- No long-lived AWS keys stored in GitHub
+- PostgreSQL is not exposed to the internet
+- Database password kept as a SecureString in SSM Parameter Store
+- Secret, dependency and image scans on every deployment
+- Encrypted EC2 disk
 
 ## Screenshots
 
-### AWS deployment
-
+### Pipeline
 ![Successful pipeline run](docs/screenshots/aws-pipeline.png)
 
+### Server
 ![EC2 instance running](docs/screenshots/aws-ec2.png)
 
+### Running application
 ![Health check](docs/screenshots/aws-health.png)
 
 ![Database health check](docs/screenshots/aws-db-health.png)
 
-![Creating and reading a user on the deployed API](docs/screenshots/aws-users.png)
+![Creating and reading a user](docs/screenshots/aws-users.png)
 
+### Monitoring
 ![CloudWatch dashboard](docs/screenshots/aws-dashboard.png)
 
-![CloudWatch CPU alarm in OK state](docs/screenshots/aws-alarm.png)
+![CloudWatch CPU alarm](docs/screenshots/aws-alarm.png)
 
-### Local run
+## Challenges and fixes
 
-Output captured from a local run (Gunicorn and PostgreSQL), rendered as images.
-
-![API responses](docs/screenshots/local-api.png)
-
-![Lint, tests and dependency audit](docs/screenshots/local-tests.png)
+| Problem | Fix |
+|---|---|
+| First deployment failed: the health check ran before the app was ready | Added `--retry-all-errors` to the check |
+| Amazon Linux 2023 Docker setup needed the Compose plugin | Server startup script installs it and verifies the checksum |
+| Security workflow referenced a Trivy action tag that did not exist | Updated to a valid version |
+| Newer repositories use a different OIDC subject format | IAM trust policy uses the owner and repository IDs |
 
 ## Repository structure
 
 ```text
-app/                    Flask API and database initialization SQL
-tests/                  Unit tests
-terraform/              AWS infrastructure as code
-scripts/                Local setup and EC2 deployment scripts
-.github/workflows/      CI, security scanning and deployment workflows
-docs/                   Architecture, deployment and troubleshooting
-Dockerfile              Non-root Flask container image
-compose.yaml            Local development stack
-compose.prod.yaml       Production Compose reference
+app/                 Flask API and database schema
+tests/               Unit tests
+terraform/           AWS infrastructure and monitoring
+scripts/             Local setup and deployment scripts
+.github/workflows/   CI, security and deployment pipelines
+docs/                Architecture, deployment and troubleshooting
 ```
 
 ## Run locally
@@ -86,37 +128,15 @@ Stop containers without deleting database data:
 docker compose down
 ```
 
-## CI and security
+## Deploy to AWS
 
-- CI runs Ruff, pytest and a Docker build.
-- On pushes to `main`, deployment waits for CI and security checks to pass.
-- Security workflow scans secrets, Python dependencies and the container image.
-- Deployment workflow is intentionally disabled until `AWS_DEPLOY_ENABLED=true` is configured and the OIDC/IAM setup is complete.
+Follow [docs/deployment.md](docs/deployment.md). Set a budget alert first, and run `terraform destroy` when finished.
 
-## AWS deployment
+## Limitations and next steps
 
-Follow [docs/deployment.md](docs/deployment.md) in order. Check AWS Free Tier/credits and create a billing budget alert before provisioning resources.
+This is a learning setup, not a production design: one server, the database runs in a container on it, and traffic is HTTP only.
 
-## Security notes
-
-- Never commit `.env`, AWS credentials, private keys or Terraform state.
-- PostgreSQL is not published to the internet.
-- EC2 uses Systems Manager; SSH is disabled by default.
-- GitHub uses OIDC rather than long-lived AWS access keys.
-- Production database values are retrieved from SSM Parameter Store SecureString.
-- This is a learning/portfolio architecture with one EC2 instance and one-host PostgreSQL. It is not a highly available production design.
-
-## Roadmap
-
-- [x] Containerized Flask application
-- [x] PostgreSQL persistence
-- [x] Local Docker Compose environment
-- [x] Terraform infrastructure template
-- [x] CI, security and deployment workflow templates
-- [x] AWS resources provisioned and validated
-- [x] OIDC deployment verified
-- [x] Public health endpoint verified
-- [x] CloudWatch dashboards/alarms configured
+Next improvements: HTTPS behind a load balancer, managed RDS database, remote Terraform state in S3, and memory and disk metrics through the CloudWatch agent.
 
 ## License
 
