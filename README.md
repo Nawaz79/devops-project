@@ -12,6 +12,7 @@ A Flask REST API with PostgreSQL, built, scanned and deployed to AWS automatical
 - Keyless AWS login using **GitHub OIDC**
 - Deployment through **AWS Systems Manager**, with SSH closed by default
 - Images stored in **Amazon ECR** with immutable tags
+- **Helm chart** tested on Kubernetes (`kind`) in CI
 - **CloudWatch** dashboard and CPU alarm with email notification
 
 ## Architecture
@@ -81,6 +82,24 @@ The state bucket and GitHub OIDC role are created separately, not by Terraform.
 ### Monitoring
 ![CloudWatch dashboard with CPU, network, status, memory and disk](docs/screenshots/aws-dashboard.png)
 
+## Kubernetes
+
+The app is also packaged as a Helm chart in `k8s/chart`, with 2 replicas, rolling updates, readiness and liveness probes, and CPU-based autoscaling (2 to 5 pods). The [Kubernetes test](.github/workflows/kubernetes.yml) workflow installs it on a temporary `kind` cluster and tests the API.
+
+This is tested in CI only; the AWS deployment does not use Kubernetes. The chart's PostgreSQL has no persistent storage.
+
+To run it locally with Docker, kind and Helm:
+
+```bash
+kind create cluster
+docker build -t devops-flask-app:local .
+kind load docker-image devops-flask-app:local
+helm install flask k8s/chart --set db.password=choose-a-password --set-file initSql=app/init.sql --wait
+kubectl port-forward service/flask 8080:80
+```
+
+Autoscaling also needs metrics-server installed in the cluster.
+
 ## Challenges and fixes
 
 | Problem | Fix |
@@ -96,6 +115,7 @@ The state bucket and GitHub OIDC role are created separately, not by Terraform.
 app/                 Flask API and database schema
 tests/               Unit tests
 terraform/           AWS infrastructure and monitoring
+k8s/                 Helm chart
 scripts/             Local setup and deployment scripts
 .github/workflows/   CI, security and deployment pipelines
 docs/                Architecture, deployment and troubleshooting
