@@ -2,7 +2,7 @@
 
 A Flask REST API with PostgreSQL, built, scanned and deployed to AWS automatically. The application is deliberately small so the focus stays on infrastructure, CI/CD, security, deployment and monitoring.
 
-> **Project status:** The first version (single server with a PostgreSQL container) was deployed and verified on AWS in December 2026; the screenshots below are from it. The current code adds a load balancer, HTTPS through CloudFront, RDS, remote state and the CloudWatch agent, and **has not been deployed yet**.
+> **Project status:** Deployed and verified on AWS (Mumbai, ap-south-1) in December 2026, including the load balancer, CloudFront HTTPS, RDS, S3 remote state and CloudWatch agent. It is a lab environment and is shut down when not in use to save cost.
 
 ## Highlights
 
@@ -68,20 +68,18 @@ The state bucket and GitHub OIDC role are created separately, not by Terraform.
 ### Pipeline
 ![Successful pipeline run](docs/screenshots/aws-pipeline.png)
 
-### Server
-![EC2 instance running](docs/screenshots/aws-ec2.png)
-
-### Running application
-![Health check](docs/screenshots/aws-health.png)
-
-![Database health check](docs/screenshots/aws-db-health.png)
+### HTTPS through CloudFront
+![Database health check over HTTPS](docs/screenshots/aws-db-health.png)
 
 ![Creating and reading a user](docs/screenshots/aws-users.png)
 
-### Monitoring
-![CloudWatch dashboard](docs/screenshots/aws-dashboard.png)
+### Load balancer and database
+![Healthy load balancer target](docs/screenshots/aws-target-group.png)
 
-![CloudWatch CPU alarm](docs/screenshots/aws-alarm.png)
+![RDS PostgreSQL available](docs/screenshots/aws-rds.png)
+
+### Monitoring
+![CloudWatch dashboard with CPU, network, status, memory and disk](docs/screenshots/aws-dashboard.png)
 
 ## Challenges and fixes
 
