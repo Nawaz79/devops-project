@@ -1,0 +1,4 @@
+apiVersion: v2
+name: devops-flask
+description: Flask API with a PostgreSQL database for testing
+version: 0.1.0

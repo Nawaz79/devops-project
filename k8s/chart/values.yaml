@@ -1,0 +1,16 @@
+image:
+  repository: devops-flask-app
+  tag: local
+
+autoscaling:
+  minReplicas: 2
+  maxReplicas: 5
+  cpuPercent: 70
+
+db:
+  name: devopsdb
+  user: devopsuser
+  password: "" # required: --set db.password=...
+
+# Schema file, passed with: --set-file initSql=app/init.sql
+initSql: ""

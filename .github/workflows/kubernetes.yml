@@ -1,0 +1,64 @@
+name: Kubernetes test
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    paths:
+      - "k8s/**"
+      - "app/**"
+      - "Dockerfile"
+      - ".github/workflows/kubernetes.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  kind:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create a kind cluster
+        uses: helm/kind-action@v1
+
+      - name: Build the image and load it into the cluster
+        run: |
+          docker build -t devops-flask-app:local .
+          kind load docker-image devops-flask-app:local --name chart-testing
+
+      - name: Install metrics-server for autoscaling
+        run: |
+          helm repo add metrics-server https://kubernetes-sigs.github.io/metrics-server/
+          helm install metrics-server metrics-server/metrics-server \
+            --namespace kube-system --set 'args={--kubelet-insecure-tls}' --wait --timeout 3m
+
+      - name: Lint and install the chart
+        run: |
+          ARGS="--set db.password=$(openssl rand -hex 16) --set-file initSql=app/init.sql"
+          helm lint k8s/chart $ARGS
+          helm install flask k8s/chart $ARGS --wait --timeout 5m
+
+      - name: Smoke test
+        run: |
+          kubectl port-forward service/flask 8080:80 &
+          curl --fail --retry 10 --retry-delay 2 --retry-all-errors http://localhost:8080/db-health
+          curl --fail -X POST http://localhost:8080/users -H 'Content-Type: application/json' \
+            -d '{"name":"CI User","email":"ci@example.com"}'
+          curl --fail http://localhost:8080/users | grep ci@example.com
+
+      - name: Check rolling update and autoscaler
+        run: |
+          kubectl rollout restart deployment/flask
+          kubectl rollout status deployment/flask --timeout 3m
+          kubectl wait --for=condition=ScalingActive hpa/flask --timeout 3m
+          kubectl get deployments,pods,hpa
+
+      - name: Show details on failure
+        if: failure()
+        run: |
+          kubectl get pods -A
+          kubectl describe pods
+          kubectl logs -l app=flask --tail=50
