@@ -1,10 +1,10 @@
-# Flask DevSecOps Deployment on AWS
+# 🚀 Flask DevSecOps Deployment on AWS
 
 A Flask REST API with PostgreSQL, built, scanned and deployed to AWS automatically. The application is deliberately small so the focus stays on infrastructure, CI/CD, security, deployment and monitoring.
 
 > **Project status:** Deployed and verified on AWS (Mumbai, ap-south-1) in December 2026, including the load balancer, CloudFront HTTPS, RDS, S3 remote state and CloudWatch agent. It is a lab environment and is shut down when not in use to save cost.
 
-## Highlights
+## 📌 Highlights
 
 - Infrastructure as code with **Terraform**
 - Dockerized Flask app served by **Gunicorn** as a non-root user
@@ -15,13 +15,13 @@ A Flask REST API with PostgreSQL, built, scanned and deployed to AWS automatical
 - **Helm chart** tested on Kubernetes (`kind`) in CI
 - **CloudWatch** dashboard and CPU alarm with email notification
 
-## Architecture
+## 🏗️ Architecture
 
 ![Architecture](docs/screenshots/architecture.png)
 
 More detail in [docs/architecture.md](docs/architecture.md).
 
-## How a change reaches production
+## 🔄 How a change reaches production
 
 1. A push to `main` starts the **Deploy to AWS** workflow.
 2. CI runs Ruff, pytest and a Docker build.
@@ -31,7 +31,7 @@ More detail in [docs/architecture.md](docs/architecture.md).
 6. Systems Manager runs `scripts/deploy-on-ec2.sh` on the server.
 7. The script reads database settings from Parameter Store, creates the table, starts the app and checks `/db-health`.
 
-## AWS resources
+## ☁️ AWS resources
 
 | Resource | Purpose |
 |---|---|
@@ -46,7 +46,7 @@ More detail in [docs/architecture.md](docs/architecture.md).
 
 The state bucket and GitHub OIDC role are created separately, not by Terraform.
 
-## API
+## 🔌 API
 
 | Method | Endpoint | Purpose |
 |---|---|---|
@@ -56,7 +56,7 @@ The state bucket and GitHub OIDC role are created separately, not by Terraform.
 | GET, POST | `/users` | List or create users |
 | PUT, DELETE | `/users/<id>` | Update or delete a user |
 
-## Security
+## 🔐 Security
 
 - No long-lived AWS keys stored in GitHub
 - RDS is private and reachable only from the application server
@@ -64,25 +64,25 @@ The state bucket and GitHub OIDC role are created separately, not by Terraform.
 - Secret, dependency and image scans on every deployment
 - Encrypted EC2 disk
 
-## Screenshots
+## 📸 Screenshots
 
-### Pipeline
+### ⚙️ Pipeline
 ![Successful pipeline run](docs/screenshots/aws-pipeline.png)
 
-### HTTPS through CloudFront
+### 🌐 HTTPS through CloudFront
 ![Database health check over HTTPS](docs/screenshots/aws-db-health.png)
 
 ![Creating and reading a user](docs/screenshots/aws-users.png)
 
-### Load balancer and database
+### 🗄️ Load balancer and database
 ![Healthy load balancer target](docs/screenshots/aws-target-group.png)
 
 ![RDS PostgreSQL available](docs/screenshots/aws-rds.png)
 
-### Monitoring
+### 📊 Monitoring
 ![CloudWatch dashboard with CPU, network, status, memory and disk](docs/screenshots/aws-dashboard.png)
 
-## Kubernetes
+## ☸️ Kubernetes
 
 The app is also packaged as a Helm chart in `k8s/chart`, with 2 replicas, rolling updates, readiness and liveness probes, and CPU-based autoscaling (2 to 5 pods). The [Kubernetes test](.github/workflows/kubernetes.yml) workflow installs it on a temporary `kind` cluster and tests the API.
 
@@ -102,7 +102,7 @@ kubectl port-forward service/flask 8080:80
 
 Autoscaling also needs metrics-server installed in the cluster.
 
-## Challenges and fixes
+## 🧩 Challenges and fixes
 
 | Problem | Fix |
 |---|---|
@@ -111,7 +111,7 @@ Autoscaling also needs metrics-server installed in the cluster.
 | Security workflow referenced a Trivy action tag that did not exist | Updated to a valid version |
 | Newer repositories use a different OIDC subject format | IAM trust policy uses the owner and repository IDs |
 
-## Repository structure
+## 📁 Repository structure
 
 ```text
 app/                 Flask API and database schema
@@ -123,7 +123,7 @@ scripts/             Local setup and deployment scripts
 docs/                Architecture, deployment and troubleshooting
 ```
 
-## Run locally
+## 💻 Run locally
 
 ```bash
 cp .env.example .env
@@ -150,16 +150,22 @@ Stop containers without deleting database data:
 docker compose down
 ```
 
-## Deploy to AWS
+## 🚢 Deploy to AWS
 
 Follow [docs/deployment.md](docs/deployment.md). Set a budget alert first, and run `terraform destroy` when finished.
 
-## Limitations and next steps
+## 🔭 Limitations and next steps
 
 This is a learning setup: it runs one application server, the database is in a single zone, and traffic between CloudFront and the load balancer is HTTP.
 
 Next improvements: an Auto Scaling group across two zones, a custom domain with end-to-end HTTPS, and a multi-AZ database.
 
-## License
+## 🎯 Conclusion
+
+This project takes a small Flask API from code to a running cloud service. Infrastructure is created with Terraform, every AWS deployment passes tests and security scans first, GitHub connects to AWS without stored keys, and CloudWatch reports the server's health. The same app is also packaged with Helm and tested on Kubernetes in CI.
+
+The main lessons were practical: check that the app is ready before testing it, verify the versions of pipeline tools, and delete cloud resources when they are no longer needed.
+
+## 📄 License
 
 MIT. See [LICENSE](LICENSE).
