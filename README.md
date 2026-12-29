@@ -2,7 +2,7 @@
 
 A hands-on DevOps/DevSecOps portfolio project that packages a Flask REST API with PostgreSQL and deploys it to AWS using Terraform, Docker, GitHub Actions, Amazon ECR, IAM OIDC and Systems Manager.
 
-> **Project status:** Deployed and verified on AWS (Mumbai, ap-south-1) in December 2026 through GitHub Actions. This is a lab deployment and may be shut down to save cost. CloudWatch dashboards and alarms are not configured.
+> **Project status:** Deployed and verified on AWS (Mumbai, ap-south-1) in December 2026 through GitHub Actions. This is a lab deployment and may be shut down to save cost. A CloudWatch dashboard and CPU alarm with email notification are defined in Terraform.
 
 ## Technology stack
 
@@ -32,6 +32,8 @@ See [docs/architecture.md](docs/architecture.md).
 ![Database health check](docs/screenshots/aws-db-health.png)
 
 ![Creating and reading a user on the deployed API](docs/screenshots/aws-users.png)
+
+![CloudWatch CPU alarm in OK state](docs/screenshots/aws-alarm.png)
 
 ### Local run
 
@@ -112,7 +114,7 @@ Follow [docs/deployment.md](docs/deployment.md) in order. Check AWS Free Tier/cr
 - [x] AWS resources provisioned and validated
 - [x] OIDC deployment verified
 - [x] Public health endpoint verified
-- [ ] CloudWatch dashboards/alarms configured
+- [x] CloudWatch dashboards/alarms configured
 
 ## License
 
