@@ -78,4 +78,4 @@ EOF
 docker compose pull app
 docker compose up -d
 docker image prune -f
-curl --fail --retry 12 --retry-delay 5 http://localhost/health
+curl --fail --retry 12 --retry-delay 5 --retry-all-errors http://localhost/health
