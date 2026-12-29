@@ -33,6 +33,8 @@ See [docs/architecture.md](docs/architecture.md).
 
 ![Creating and reading a user on the deployed API](docs/screenshots/aws-users.png)
 
+![CloudWatch dashboard](docs/screenshots/aws-dashboard.png)
+
 ![CloudWatch CPU alarm in OK state](docs/screenshots/aws-alarm.png)
 
 ### Local run
