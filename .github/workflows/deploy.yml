@@ -4,6 +4,12 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+    # Changes to these files do not affect the AWS deployment.
+    paths-ignore:
+      - "k8s/**"
+      - "docs/**"
+      - "**.md"
+      - ".github/workflows/kubernetes.yml"
 
 permissions:
   contents: read
