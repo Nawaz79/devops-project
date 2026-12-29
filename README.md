@@ -86,6 +86,8 @@ The state bucket and GitHub OIDC role are created separately, not by Terraform.
 
 The app is also packaged as a Helm chart in `k8s/chart`, with 2 replicas, rolling updates, readiness and liveness probes, and CPU-based autoscaling (2 to 5 pods). The [Kubernetes test](.github/workflows/kubernetes.yml) workflow installs it on a temporary `kind` cluster and tests the API.
 
+![Rolling update and autoscaler on a kind cluster](docs/screenshots/k8s-rollout.png)
+
 This is tested in CI only; the AWS deployment does not use Kubernetes. The chart's PostgreSQL has no persistent storage.
 
 To run it locally with Docker, kind and Helm:
