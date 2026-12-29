@@ -166,6 +166,3 @@ This project takes a small Flask API from code to a running cloud service. Infra
 
 The main lessons were practical: check that the app is ready before testing it, verify the versions of pipeline tools, and delete cloud resources when they are no longer needed.
 
-## 📄 License
-
-MIT. See [LICENSE](LICENSE).
