@@ -31,6 +31,8 @@ See [docs/architecture.md](docs/architecture.md).
 
 ![Database health check](docs/screenshots/aws-db-health.png)
 
+![Creating and reading a user on the deployed API](docs/screenshots/aws-users.png)
+
 ### Local run
 
 Output captured from a local run (Gunicorn and PostgreSQL), rendered as images.
