@@ -2,7 +2,7 @@
 
 A hands-on DevOps/DevSecOps portfolio project that packages a Flask REST API with PostgreSQL and deploys it to AWS using Terraform, Docker, GitHub Actions, Amazon ECR, IAM OIDC and Systems Manager.
 
-> **Project status:** Infrastructure and pipeline templates are prepared. AWS resources are not created automatically by this repository. Complete the deployment guide and verify each workflow before describing the project as deployed.
+> **Project status:** Deployed and verified on AWS (Mumbai, ap-south-1) in December 2026 through GitHub Actions. This is a lab deployment and may be shut down to save cost. CloudWatch dashboards and alarms are not configured.
 
 ## Technology stack
 
@@ -17,9 +17,21 @@ A hands-on DevOps/DevSecOps portfolio project that packages a Flask REST API wit
 
 ![Architecture](docs/screenshots/architecture.png)
 
-This is the designed deployment; it has not been provisioned on AWS yet. See [docs/architecture.md](docs/architecture.md).
+See [docs/architecture.md](docs/architecture.md).
 
 ## Screenshots
+
+### AWS deployment
+
+![Successful pipeline run](docs/screenshots/aws-pipeline.png)
+
+![EC2 instance running](docs/screenshots/aws-ec2.png)
+
+![Health check](docs/screenshots/aws-health.png)
+
+![Database health check](docs/screenshots/aws-db-health.png)
+
+### Local run
 
 Output captured from a local run (Gunicorn and PostgreSQL), rendered as images.
 
@@ -95,9 +107,9 @@ Follow [docs/deployment.md](docs/deployment.md) in order. Check AWS Free Tier/cr
 - [x] Local Docker Compose environment
 - [x] Terraform infrastructure template
 - [x] CI, security and deployment workflow templates
-- [ ] AWS resources provisioned and validated
-- [ ] OIDC deployment verified
-- [ ] Public health endpoint verified
+- [x] AWS resources provisioned and validated
+- [x] OIDC deployment verified
+- [x] Public health endpoint verified
 - [ ] CloudWatch dashboards/alarms configured
 
 ## License
