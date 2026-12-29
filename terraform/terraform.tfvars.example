@@ -9,3 +9,5 @@ ssh_cidr = ""
 
 # Optional: contents of your SSH public key. Leave empty for SSM-only access.
 public_key = ""
+
+alert_email = "you@example.com"
