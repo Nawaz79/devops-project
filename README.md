@@ -2,7 +2,7 @@
 
 A Flask REST API with PostgreSQL, built, scanned and deployed to AWS automatically. The application is deliberately small so the focus stays on infrastructure, CI/CD, security, deployment and monitoring.
 
-> **Project status:** Deployed and verified on AWS (Mumbai, ap-south-1) in December 2026 through GitHub Actions. It is a lab deployment and may be shut down to save cost.
+> **Project status:** The first version (single server with a PostgreSQL container) was deployed and verified on AWS in December 2026; the screenshots below are from it. The current code adds a load balancer, HTTPS through CloudFront, RDS, remote state and the CloudWatch agent, and **has not been deployed yet**.
 
 ## Highlights
 
@@ -28,20 +28,22 @@ More detail in [docs/architecture.md](docs/architecture.md).
 4. If all pass, GitHub gets temporary AWS credentials through OIDC.
 5. The image is built, tagged with the commit ID and pushed to ECR.
 6. Systems Manager runs `scripts/deploy-on-ec2.sh` on the server.
-7. The script reads database settings from Parameter Store, starts the containers and checks `/health`.
+7. The script reads database settings from Parameter Store, creates the table, starts the app and checks `/db-health`.
 
 ## AWS resources
 
 | Resource | Purpose |
 |---|---|
-| VPC `10.20.0.0/16`, public subnet, Internet Gateway | Networking |
-| Security group | Allows HTTP on port 80; SSH is optional and off by default |
-| EC2 `t3.micro` (Amazon Linux 2023) | Runs the app and database containers |
+| VPC with two public and two private subnets | Networking |
+| CloudFront | HTTPS entry point |
+| Application Load Balancer | Health checks and routing; accepts CloudFront only |
+| EC2 `t3.micro` | Runs the app container; accepts the load balancer only |
+| RDS PostgreSQL | Database in private subnets |
 | ECR repository | Stores Docker images |
-| IAM role for EC2 | Pull images, read parameters, use Systems Manager |
-| SNS topic, CloudWatch alarm and dashboard | Monitoring and alerts |
+| S3 bucket | Terraform state with locking |
+| CloudWatch agent, alarms, dashboard, SNS | CPU, memory, disk and alerts |
 
-The GitHub OIDC role and the Parameter Store values are created separately, not by Terraform.
+The state bucket and GitHub OIDC role are created separately, not by Terraform.
 
 ## API
 
@@ -56,7 +58,7 @@ The GitHub OIDC role and the Parameter Store values are created separately, not 
 ## Security
 
 - No long-lived AWS keys stored in GitHub
-- PostgreSQL is not exposed to the internet
+- RDS is private and reachable only from the application server
 - Database password kept as a SecureString in SSM Parameter Store
 - Secret, dependency and image scans on every deployment
 - Encrypted EC2 disk
@@ -134,9 +136,9 @@ Follow [docs/deployment.md](docs/deployment.md). Set a budget alert first, and r
 
 ## Limitations and next steps
 
-This is a learning setup, not a production design: one server, the database runs in a container on it, and traffic is HTTP only.
+This is a learning setup: it runs one application server, the database is in a single zone, and traffic between CloudFront and the load balancer is HTTP.
 
-Next improvements: HTTPS behind a load balancer, managed RDS database, remote Terraform state in S3, and memory and disk metrics through the CloudWatch agent.
+Next improvements: an Auto Scaling group across two zones, a custom domain with end-to-end HTTPS, and a multi-AZ database.
 
 ## License
 

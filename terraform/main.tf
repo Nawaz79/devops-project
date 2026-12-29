@@ -49,16 +49,16 @@ resource "aws_route_table_association" "public" {
 }
 
 resource "aws_security_group" "app" {
-  name        = "${var.project_name}-sg"
-  description = "HTTP ingress; optional SSH restricted to the operator IP."
+  name        = "${var.project_name}-app-sg"
+  description = "HTTP from the load balancer only; optional SSH from the operator IP."
   vpc_id      = aws_vpc.main.id
 
   ingress {
-    description = "Public HTTP application"
-    from_port   = 80
-    to_port     = 80
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
+    description     = "HTTP from the load balancer"
+    from_port       = 80
+    to_port         = 80
+    protocol        = "tcp"
+    security_groups = [aws_security_group.alb.id]
   }
 
   dynamic "ingress" {
@@ -128,6 +128,11 @@ resource "aws_iam_role_policy" "runtime" {
   })
 }
 
+resource "aws_iam_role_policy_attachment" "cloudwatch_agent" {
+  role       = aws_iam_role.ec2.name
+  policy_arn = "arn:aws:iam::aws:policy/CloudWatchAgentServerPolicy"
+}
+
 resource "aws_iam_instance_profile" "ec2" {
   name = "${var.project_name}-instance-profile"
   role = aws_iam_role.ec2.name
@@ -136,6 +141,7 @@ resource "aws_iam_instance_profile" "ec2" {
 resource "aws_ecr_repository" "app" {
   name                 = "${var.project_name}"
   image_tag_mutability = "IMMUTABLE"
+  force_delete         = true
   image_scanning_configuration {
     scan_on_push = true
   }
@@ -159,7 +165,8 @@ resource "aws_instance" "app" {
 
   key_name = var.public_key == "" ? null : aws_key_pair.operator[0].key_name
 
-  depends_on = [aws_internet_gateway.main]
+  # The startup script downloads packages, so the route must exist first.
+  depends_on = [aws_route_table_association.public]
 }
 
 resource "aws_key_pair" "operator" {

@@ -1,27 +1,13 @@
 # Architecture
 
-```mermaid
-flowchart TD
-    Dev[Developer] --> Git[GitHub Repository]
-    Git --> Actions[GitHub Actions]
-    Actions --> Tests[Tests and Security Scans]
-    Tests --> ECR[Amazon ECR]
-    Actions --> OIDC[AWS IAM OIDC Role]
-    OIDC --> SSM[AWS Systems Manager]
-    SSM --> EC2[EC2 - Docker Compose]
-    ECR --> EC2
-    EC2 --> Flask[Flask API]
-    Flask --> DB[(PostgreSQL)]
-    EC2 --> CW[CloudWatch / EC2 Metrics]
-    User[Internet User] -->|HTTP :80| Flask
-```
+![Architecture](screenshots/architecture.png)
 
 ## Design decisions
 
-- Terraform provisions a VPC, public subnet, Internet Gateway, security group, ECR repository, EC2 instance and IAM instance profile.
-- EC2 uses Systems Manager instead of requiring an inbound SSH rule.
-- GitHub Actions uses OIDC to assume an AWS IAM role; no static AWS access keys are stored in GitHub.
-- The Flask API and PostgreSQL run as separate containers on one EC2 instance for a low-cost learning deployment.
-- PostgreSQL is not exposed publicly.
-- Production secrets are read from SSM Parameter Store SecureString at deployment time.
-- This single-instance design is for a portfolio/lab environment, not a highly available production system.
+- CloudFront gives HTTPS without a custom domain. Traffic from CloudFront to the load balancer is HTTP.
+- The load balancer accepts traffic only from CloudFront; EC2 only from the load balancer; RDS only from EC2.
+- No NAT Gateway, to save cost. EC2 sits in a public subnet for outbound access.
+- Terraform state is in a versioned, private S3 bucket with lock files.
+- Database settings are stored in SSM Parameter Store as SecureString.
+- GitHub Actions uses OIDC, so no AWS keys are stored in GitHub.
+- The CloudWatch agent reports memory and disk use.

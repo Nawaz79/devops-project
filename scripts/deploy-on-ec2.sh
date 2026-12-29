@@ -25,12 +25,14 @@ get_parameter() {
     --output text
 }
 
+export POSTGRES_HOST="$(get_parameter POSTGRES_HOST)"
 export POSTGRES_DB="$(get_parameter POSTGRES_DB)"
 export POSTGRES_USER="$(get_parameter POSTGRES_USER)"
 export POSTGRES_PASSWORD="$(get_parameter POSTGRES_PASSWORD)"
 export ECR_IMAGE
 
 cat > .env <<EOF
+POSTGRES_HOST=${POSTGRES_HOST}
 POSTGRES_DB=${POSTGRES_DB}
 POSTGRES_USER=${POSTGRES_USER}
 POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
@@ -38,7 +40,12 @@ ECR_IMAGE=${ECR_IMAGE}
 EOF
 chmod 600 .env
 
-# The SQL initialization script is maintained in the repository and copied by SSM command.
+# Create the table in RDS. The SQL is safe to run on every deployment.
+PGPASSWORD="${POSTGRES_PASSWORD}" docker run --rm -e PGPASSWORD \
+  -v "${APP_DIR}/init.sql:/init.sql:ro" postgres:17 \
+  psql -h "${POSTGRES_HOST}" -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" \
+  -v ON_ERROR_STOP=1 -f /init.sql
+
 cat > compose.yaml <<'EOF'
 services:
   app:
@@ -47,35 +54,14 @@ services:
     ports:
       - "80:5000"
     environment:
-      POSTGRES_HOST: db
+      POSTGRES_HOST: ${POSTGRES_HOST}
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-    depends_on:
-      db:
-        condition: service_healthy
     restart: unless-stopped
-  db:
-    image: postgres:17
-    container_name: devops-postgres
-    environment:
-      POSTGRES_DB: ${POSTGRES_DB}
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-      - ./init.sql:/docker-entrypoint-initdb.d/001-init.sql:ro
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    restart: unless-stopped
-volumes:
-  postgres_data:
 EOF
 
 docker compose pull app
-docker compose up -d
+docker compose up -d --remove-orphans
 docker image prune -f
-curl --fail --retry 12 --retry-delay 5 --retry-all-errors http://localhost/health
+curl --fail --retry 12 --retry-delay 5 --retry-all-errors http://localhost/db-health

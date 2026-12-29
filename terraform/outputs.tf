@@ -9,7 +9,7 @@ output "public_ip" {
 }
 
 output "application_url" {
-  value       = "http://${aws_instance.app.public_ip}"
+  value       = "https://${aws_cloudfront_distribution.app.domain_name}"
   description = "Public application URL."
 }
 
